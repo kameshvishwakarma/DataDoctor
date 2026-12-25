@@ -1,5 +1,6 @@
 // Streamlit v1 component transport: bounded, sequential upload chunks, then scan.
 const ddPending = new Map();
+let ddDownloadUrl=null;
 let ddReady = false, ddQueue = Promise.resolve();
 const ddMaxBytes=10*1024*1024, ddChunk=512*1024;
 function ddMessage(type, fields) {
@@ -69,6 +70,7 @@ async function ddUpload(form) {
 }
 function ddRequest(url, options={}) {
   const task = async () => {
+    if(ddDownloadUrl && ((url==="/api/scan"||url==="/api/demo") && options.method==="POST" || url==="/api/history" && options.method==="DELETE")){URL.revokeObjectURL(ddDownloadUrl);ddDownloadUrl=null;}
     let body=options.body??null;
     if(body instanceof FormData) {
       if(url==="/api/scan" && body.get("source")==="upload")return ddUpload(body);
@@ -96,10 +98,18 @@ document.addEventListener("click", async event => {
     const response=await ddRequest(url);
     const bytes=Uint8Array.from(atob(response.download),c=>c.charCodeAt(0));
     const blob=new Blob([bytes],{type:response.mime});
-    const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
-    anchor.href=objectUrl;anchor.download=response.filename;
-    document.body.appendChild(anchor);anchor.click();anchor.remove();
-    setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+    if(ddDownloadUrl)URL.revokeObjectURL(ddDownloadUrl);
+    ddDownloadUrl=URL.createObjectURL(blob);
+    // A persistent, user-clickable blob link also works when automatic downloads
+    // after a server round trip are blocked by the browser.
+    const notice=document.getElementById("notice");
+    showNotice("File ready. If the download did not start, select the link below.","success");
+    const fallback=document.createElement("a");
+    fallback.href=ddDownloadUrl;fallback.download=response.filename;
+    fallback.textContent="Download "+response.filename;
+    fallback.className="secondary";fallback.style.marginTop="8px";
+    notice.firstElementChild.append(document.createElement("br"),fallback);
+    fallback.click();
   }catch(error){showNotice(error.message,"error");}
   finally{delete link.dataset.downloading;}
 });
