@@ -1,0 +1,81 @@
+{
+  "results": [
+    {
+      "rate": 0,
+      "corrupted_rows": 0,
+      "test_rows": 1225,
+      "quality_precision": 0.0,
+      "quality_recall": 0.0,
+      "quality_f1": 0.0,
+      "isolation_f1": 0.0,
+      "clean_accuracy": 0.723265306122449,
+      "raw_accuracy": 0.723265306122449,
+      "repaired_accuracy": 0.723265306122449,
+      "raw_f1": 0.4792626728110599,
+      "repaired_f1": 0.4792626728110599
+    },
+    {
+      "rate": 0.05,
+      "corrupted_rows": 183,
+      "test_rows": 1225,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.30578512396694213,
+      "clean_accuracy": 0.723265306122449,
+      "raw_accuracy": 0.7183673469387755,
+      "repaired_accuracy": 0.7208163265306122,
+      "raw_f1": 0.5078459343794579,
+      "repaired_f1": 0.47865853658536583
+    },
+    {
+      "rate": 0.1,
+      "corrupted_rows": 366,
+      "test_rows": 1225,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.3157894736842105,
+      "clean_accuracy": 0.723265306122449,
+      "raw_accuracy": 0.6881632653061225,
+      "repaired_accuracy": 0.7224489795918367,
+      "raw_f1": 0.49604221635883905,
+      "repaired_f1": 0.4817073170731707
+    },
+    {
+      "rate": 0.2,
+      "corrupted_rows": 735,
+      "test_rows": 1225,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.2990867579908676,
+      "clean_accuracy": 0.723265306122449,
+      "raw_accuracy": 0.6555102040816326,
+      "repaired_accuracy": 0.7240816326530612,
+      "raw_f1": 0.5,
+      "repaired_f1": 0.4955223880597015
+    },
+    {
+      "rate": 0.3,
+      "corrupted_rows": 1101,
+      "test_rows": 1225,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.31216526396327465,
+      "clean_accuracy": 0.723265306122449,
+      "raw_accuracy": 0.6114285714285714,
+      "repaired_accuracy": 0.7289795918367347,
+      "raw_f1": 0.48484848484848486,
+      "repaired_f1": 0.5059523809523809
+    }
+  ],
+  "train_rows": 2275,
+  "test_rows": 1225,
+  "model": "Logistic regression + training-only preprocessing",
+  "note": "Actual reproducible experiment on synthetic churn data; labels never corrupted. Rate is per corruption type across disjoint rows (up to 3\u00d7 rate affected). The 0% condition has no positives; detection F1 is reported as 0 by convention. Repairs may improve or worsen performance.",
+  "dataset": "Synthetic customer churn",
+  "source": "Seeded generated data",
+  "f1_average": "binary"
+}

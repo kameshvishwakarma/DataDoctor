@@ -1,0 +1,81 @@
+{
+  "dataset": "Wine (UCI; public benchmark)",
+  "source": "UCI Wine Recognition dataset, bundled with scikit-learn (load_wine; 178 records, 13 chemical measurements; class labels 0\u20132). https://archive.ics.uci.edu/dataset/109/wine",
+  "model": "Multiclass Logistic Regression + training-only preprocessing",
+  "train_rows": 115,
+  "test_rows": 63,
+  "f1_average": "macro",
+  "results": [
+    {
+      "rate": 0,
+      "corrupted_rows": 0,
+      "test_rows": 63,
+      "quality_precision": 0.0,
+      "quality_recall": 0.0,
+      "quality_f1": 0.0,
+      "isolation_f1": 0.0,
+      "clean_accuracy": 0.9841269841269841,
+      "raw_accuracy": 0.9841269841269841,
+      "repaired_accuracy": 0.9841269841269841,
+      "raw_f1": 0.9833630421865717,
+      "repaired_f1": 0.9833630421865717
+    },
+    {
+      "rate": 0.05,
+      "corrupted_rows": 9,
+      "test_rows": 63,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.0,
+      "clean_accuracy": 0.9841269841269841,
+      "raw_accuracy": 0.9365079365079365,
+      "repaired_accuracy": 0.9841269841269841,
+      "raw_f1": 0.9378086419753086,
+      "repaired_f1": 0.9833630421865717
+    },
+    {
+      "rate": 0.1,
+      "corrupted_rows": 18,
+      "test_rows": 63,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.10526315789473684,
+      "clean_accuracy": 0.9841269841269841,
+      "raw_accuracy": 0.8888888888888888,
+      "repaired_accuracy": 0.9841269841269841,
+      "raw_f1": 0.8931859491070018,
+      "repaired_f1": 0.9833630421865717
+    },
+    {
+      "rate": 0.2,
+      "corrupted_rows": 36,
+      "test_rows": 63,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.10526315789473684,
+      "clean_accuracy": 0.9841269841269841,
+      "raw_accuracy": 0.8095238095238095,
+      "repaired_accuracy": 0.9841269841269841,
+      "raw_f1": 0.8126080539742778,
+      "repaired_f1": 0.9854453409270686
+    },
+    {
+      "rate": 0.3,
+      "corrupted_rows": 54,
+      "test_rows": 63,
+      "quality_precision": 1.0,
+      "quality_recall": 1.0,
+      "quality_f1": 1.0,
+      "isolation_f1": 0.0,
+      "clean_accuracy": 0.9841269841269841,
+      "raw_accuracy": 0.6666666666666666,
+      "repaired_accuracy": 1.0,
+      "raw_f1": 0.6442399919228633,
+      "repaired_f1": 1.0
+    }
+  ],
+  "note": "Real public chemical measurements, with synthetic corruptions on disjoint held-out rows. Labels are unchanged. Small test set; results are specific to this fixed split and planted rules. Rule-based F1 = 0 at zero corruption by convention; no universal performance claim."
+}

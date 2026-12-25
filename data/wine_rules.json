@@ -1,0 +1,62 @@
+{
+  "alcohol": {
+    "type": "numeric",
+    "min": 0
+  },
+  "malic_acid": {
+    "type": "numeric",
+    "min": 0
+  },
+  "ash": {
+    "type": "numeric",
+    "min": 0
+  },
+  "alcalinity_of_ash": {
+    "type": "numeric",
+    "min": 0
+  },
+  "magnesium": {
+    "type": "numeric",
+    "min": 0
+  },
+  "total_phenols": {
+    "type": "numeric",
+    "min": 0
+  },
+  "flavanoids": {
+    "type": "numeric",
+    "min": 0
+  },
+  "nonflavanoid_phenols": {
+    "type": "numeric",
+    "min": 0
+  },
+  "proanthocyanins": {
+    "type": "numeric",
+    "min": 0
+  },
+  "color_intensity": {
+    "type": "numeric",
+    "min": 0
+  },
+  "hue": {
+    "type": "numeric",
+    "min": 0
+  },
+  "od280_od315_of_diluted_wines": {
+    "type": "numeric",
+    "min": 0
+  },
+  "proline": {
+    "type": "numeric",
+    "min": 0
+  },
+  "target": {
+    "allowed": [
+      0,
+      1,
+      2
+    ],
+    "required": true
+  }
+}

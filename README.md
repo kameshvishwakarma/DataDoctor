@@ -146,7 +146,6 @@ node --check web/app.js
 
 The release passed 24/24 Python unit/API tests and Node view-generation smoke tests. The included screenshots record the main v2 features tested on Windows. The CI workflow reruns tests in GitHub Actions.
 
-- [Technical project report (PDF)](docs/DataDoctor_v2_Project_Report.pdf)
 - [Verification and measured results](docs/TEST_RESULTS.md)
 - [Developer guide](docs/DEVELOPER_GUIDE.md)
 - [Private deployment guide](docs/DEPLOYMENT.md)

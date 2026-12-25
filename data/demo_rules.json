@@ -1,0 +1,48 @@
+{
+  "customer_id": {
+    "unique": true,
+    "required": true
+  },
+  "age": {
+    "type": "numeric",
+    "min": 18,
+    "max": 100
+  },
+  "monthly_spend": {
+    "type": "numeric",
+    "min": 0,
+    "max": 2000
+  },
+  "tenure_months": {
+    "type": "numeric",
+    "min": 0,
+    "max": 120
+  },
+  "support_calls": {
+    "type": "numeric",
+    "min": 0,
+    "max": 40
+  },
+  "plan": {
+    "allowed": [
+      "Basic",
+      "Plus",
+      "Premium"
+    ],
+    "trim": true
+  },
+  "region": {
+    "allowed": [
+      "North",
+      "South",
+      "East",
+      "West"
+    ]
+  },
+  "churn": {
+    "allowed": [
+      0,
+      1
+    ]
+  }
+}
