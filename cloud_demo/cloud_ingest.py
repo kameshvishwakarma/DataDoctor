@@ -98,7 +98,8 @@ def load_excel(data):
         if not first: raise ValueError("Excel sheet is empty.")
         cols=headers(first)
         values=[]
-        for row in iterator:
+        for physical_row,row in enumerate(iterator,start=1):
+            dimensions(physical_row,len(cols))
             if len(row)>len(cols):
                 if any(v is not None for v in row[len(cols):]):
                     raise ValueError("A data row has values outside the header.")

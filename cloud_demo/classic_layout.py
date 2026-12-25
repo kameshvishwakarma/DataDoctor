@@ -6,10 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def build_html():
     html=(ROOT/"web"/"index.html").read_text()
-    css=(ROOT/"web"/"style.css").read_text()+"\n[hidden]{display:none!important}html,body{height:100%;overflow:hidden}.shell{height:100vh;min-height:0;overflow:hidden}.shell>main{min-width:0;height:100vh;overflow:auto;overscroll-behavior:contain}"
+    css=(ROOT/"web"/"style.css").read_text()+"\n"+(ROOT/"cloud_demo"/"advanced.css").read_text()+"\n[hidden]{display:none!important}html,body{height:100%;overflow:hidden}.shell{height:100vh;min-height:0;overflow:hidden}.shell>main{min-width:0;height:100vh;overflow:auto;overscroll-behavior:contain}"
     js=(ROOT/"web"/"app.js").read_text()
     bridge=(ROOT/"cloud_demo"/"classic_bridge.js").read_text()
+    advanced=(ROOT/"cloud_demo"/"advanced.js").read_text()
     html=html.replace('<link rel="stylesheet" href="/assets/style.css">','<style>'+css+'</style>')
+    html=html.replace('<div class="nav-label">MACHINE LEARNING</div>','<button data-page="studio"><span>▧</span> Cleaning studio</button><button data-page="large"><span>▤</span> Large CSV</button><div class="nav-label">MACHINE LEARNING</div><button data-page="recommendations"><span>✦</span> Recommendations</button>')
+    html=html.replace('<div class="nav-label">MANAGEMENT</div>','<div class="nav-label">MANAGEMENT</div><button data-page="workspace"><span>◉</span> My workspace</button>')
+    html=html.replace("DataDoctor v2.0 · MCA capstone","DataDoctor v3.0 · MCA capstone")
     html=html.replace("Local workspace","Cloud workspace").replace("Private analysis","Session analysis").replace("Local engine","Cloud engine")
     html=html.replace("Local processing · No external API required","Public cloud · Non-confidential data only")
     html=html.replace('href="/docs"','href="https://github.com/kameshvishwakarma/DataDoctor/blob/main/docs/DEVELOPER_GUIDE.md"')
@@ -45,8 +49,9 @@ def build_html():
       "Run a scan with a baseline file or use the demo.":"Upload a baseline file or use the demo.",
     }
     for old,new in swaps.items(): js=js.replace(old,new)
+    js=js.replace('S=null;hist=[];rep=null;model=null;render();','S=null;hist=[];rep=null;model=null;advReset();render();')
     js=js.replace('window.scrollTo({top:0,behavior:"instant"})','document.querySelector(".shell>main").scrollTo({top:0,behavior:"instant"})')
     js=js.replace('api("/api/health").then(r=>$("engineStatus").textContent="Online").catch(()=>$("engineStatus").textContent="Offline");render();',
         'render();window.addEventListener("dd-ready",()=>{$("engineStatus").textContent="Online";runDemo()},{once:true});')
     assert "return ddRequest(url,options)" in js and "dd-ready" in js and "type=\"file\"" in html
-    return html.replace('<script src="/assets/app.js" defer></script>','<script>'+bridge+'</script><script>'+js+'</script>')
+    return html.replace('<script src="/assets/app.js" defer></script>','<script>'+bridge+'</script><script>'+js+'</script><script>'+advanced+'</script>')

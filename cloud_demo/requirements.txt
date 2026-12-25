@@ -8,3 +8,7 @@ scikit-learn>=1.4,<2
 reportlab>=4.0,<5
 altair>=5,<7
 openpyxl>=3.1,<4
+defusedxml>=0.7.1,<1
+
+# Optional managed account database (TLS required).
+psycopg[binary]>=3.2,<4

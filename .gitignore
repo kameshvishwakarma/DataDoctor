@@ -19,3 +19,6 @@ reports/
 *.sqlite-wal
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Never commit Streamlit credentials or account database data.
+.streamlit/secrets.toml

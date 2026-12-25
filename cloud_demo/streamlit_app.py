@@ -12,7 +12,7 @@ for path in (ROOT,ROOT/"cloud_demo"):
         sys.path.insert(0,str(path))
 import streamlit as st
 import streamlit.components.v1 as components
-from classic_backend import Workspace
+from advanced_backend import AdvancedWorkspace
 from classic_layout import build_html
 
 st.set_page_config(page_title="DataDoctor | Cloud workspace",page_icon="🩺",layout="wide")
@@ -33,7 +33,7 @@ def frontend_dir(html):
 
 component=components.declare_component("classic_dashboard",path=frontend_dir(build_html()))
 if "workspace" not in st.session_state:
-    st.session_state.workspace=Workspace()
+    st.session_state.workspace=AdvancedWorkspace()
     st.session_state.response=None
     st.session_state.last_request=None
 request=component(response=st.session_state.response,key="datadoctor-classic",default=None)
@@ -43,8 +43,10 @@ if isinstance(request,dict) and isinstance(request.get("id"),str) and len(reques
     try:
         result=st.session_state.workspace.dispatch(request.get("method"),request.get("url"),request.get("body"))
         response={"id":request["id"],"result":result}
-    except (ValueError,TypeError,KeyError) as exc:
+    except ValueError as exc:
         response={"id":request["id"],"error":str(exc)[:300]}
+    except (TypeError,KeyError):
+        response={"id":request["id"],"error":"Invalid request."}
     except Exception as exc:
         logging.warning("Cloud operation failed: %s",type(exc).__name__)
         response={"id":request["id"],"error":"The cloud operation failed. Check the dataset and try again."}

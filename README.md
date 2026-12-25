@@ -1,6 +1,6 @@
 # DataDoctor — Intelligent Data Quality & ML Observability
 
-**Version 2.0 · MCA Data Science capstone · Kamesh Vishwakarma**
+**Version 3.0 (cloud workspace) · MCA Data Science capstone · Kamesh Vishwakarma**
 
 A local-first application for inspecting tabular data, detecting data quality and distribution changes, applying auditable repairs, and evaluating machine-learning predictions. DataDoctor connects data quality engineering, statistical testing, and model observability in one reproducible workflow.
 
@@ -19,7 +19,31 @@ checks and drift/anomaly detection, select repairs and download the repaired CSV
 Bundled samples, PDF/JSON reports, model metrics and benchmarks remain available.
 Cloud limits per dataset: 10 MiB, 100,000 rows, 100 columns, 2 million cells,
 48 MiB parsed memory. Use non-confidential data only. Free hosting capacity varies.
-The original local FastAPI application remains unchanged.
+### Version 3.0 — phases 4–8
+
+| Phase | Implemented |
+| --- | --- |
+| 4 — Cleaning Studio | Non-destructive custom operations, row-aligned before/after previews, recipe replay, undo/redo, audit and CSV export. |
+| 5 — Large CSV | Streaming CSV mode, up to 1 million rows / 25 MiB / 10 million cells; separate from standard full ML scans. Local file-to-file CLI also included. |
+| 6 — Recommendations | Explainable, evidence-based cleaning candidates from missingness, skew, whitespace, type inference and quality findings. Not an LLM. |
+| 7 — Workspaces | Optional username/password authentication, per-account projects (summary + recipe), and aggregate scan history. SQLite by default; optional TLS-verified PostgreSQL configuration. |
+| 8 — Verification | Regression and access-control tests, bounded uploads/exports, synthetic large-CSV benchmark, CI and setup documentation. |
+
+A development benchmark processed 1,000,000 rows × 2 columns (9.35 MiB CSV)
+with duplicate removal and missing-value filling; upload protocol, streaming
+processing and export completed in 5.77 s, with peak process RSS of 328 MiB.
+This is a development-machine measurement, not a cloud performance guarantee.
+Full ML analysis remains limited to 100,000 rows and 10 MiB per file.
+
+**Account storage:** the default hosted SQLite database is deployment-lifetime
+only. Free hosting can erase it on restart/redeploy. Durable persistence requires
+a configured persistent filesystem or externally managed PostgreSQL database;
+the release does not provision a database or claim live durable persistence.
+Guest mode still works without signing in. Raw datasets are never saved in
+account records; use non-confidential data only.
+
+The original local FastAPI application remains available unchanged; run
+the v3 cloud workspace locally through its Streamlit entrypoint.
 
 Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the
 [cloud guide](cloud_demo/README.md). The earlier native Streamlit layout is available
