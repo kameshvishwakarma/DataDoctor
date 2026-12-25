@@ -1,0 +1,158 @@
+# DataDoctor — Intelligent Data Quality & ML Observability
+
+**Version 2.0 · MCA Data Science capstone · Kamesh Vishwakarma**
+
+A local-first application for inspecting tabular data, detecting data quality and distribution changes, applying auditable repairs, and evaluating machine-learning predictions. DataDoctor connects data quality engineering, statistical testing, and model observability in one reproducible workflow.
+
+**Python · Pandas · NumPy · SciPy · scikit-learn · FastAPI · SQLite · JavaScript**
+
+![DataDoctor overview showing 1,020 records and 189 affected rows](docs/screenshots/overview.webp)
+
+## Why DataDoctor?
+
+A model can be trained on valid data but later receive duplicates, missing fields, implausible values, or a shifted population. DataDoctor separates three distinct questions:
+
+- **Quality:** Does the dataset satisfy configured rules?
+- **Drift and anomalies:** Has the distribution changed, or are records statistically unusual?
+- **Performance:** How well do predictions match actual labels?
+
+Drift and anomaly alerts are investigation signals, not proof that a record is incorrect or that a model has degraded.
+
+## Features
+
+| Module | What it does |
+|---|---|
+| Data ingestion & profile | CSV, XLSX, JSON and read-only SQLite; statistics, types, distributions, correlation |
+| Data quality | Completeness, exact duplicates, unique keys, numeric ranges, allowed categories, timeliness, schema comparison |
+| Configurable validation | Visual rule builder with editable JSON; explicit rules and coverage-aware score |
+| Drift monitoring | Kolmogorov–Smirnov and chi-square tests, Jensen–Shannon distance, BH-adjusted q-values and adjustable effect thresholds |
+| Anomaly detection | IQR, Z-score, Isolation Forest and Local Outlier Factor; consensus flags |
+| Non-destructive repair | Selected fixes on a copy, change audit and CSV export |
+| Model monitoring | Classification/regression metrics, confusion matrix, macro and per-class scores, majority baseline |
+| Experiment lab | Controlled corruption and fixed-model evaluation on synthetic churn and public UCI Wine |
+| Reporting & history | PDF/JSON diagnostic exports, SQLite aggregate history, local batch/watch CLI |
+
+## Measured results
+
+### Synthetic demo scan
+
+| Metric | Original | Repaired |
+|---|---:|---:|
+| Records | 1,020 | 1,000 |
+| Rows affected by configured checks | 189 | 0 |
+| Data health score | 98.97 | 100.00 |
+| Scoring coverage | 90% | 90% |
+
+Twenty exact duplicate records were removed. Five of seven eligible feature distributions were flagged initially at the default thresholds. A score of 100 means the measured checks passed; it does not prove true data accuracy or that drift is resolved.
+
+### Model monitoring
+
+![Actual confusion matrix and per-class metrics from the demo](docs/screenshots/model-evaluation.webp)
+
+600 synthetic prediction pairs: **68.33% accuracy**, **0.6455 macro F1**, 410 correct predictions versus a 64% majority-class baseline. Class-one recall was 49.54%, illustrating why aggregate accuracy is not enough.
+
+### Controlled corruption experiments
+
+| Benchmark | Clean model accuracy | Corrupted accuracy | Repaired accuracy |
+|---|---:|---:|---:|
+| Synthetic churn (1,225 test rows) | 72.33% | 61.14% | 72.90% |
+| UCI Wine (63 test rows) | 98.41% | 66.67% | 100.00% |
+
+Both rows report the highest configured corruption rate (30% **per type**, applied to disjoint groups). Each model is fitted on training data only and evaluated against unchanged held-out labels. The public Wine measurements are real; corruptions are simulated.
+
+![UCI Wine experiment with accuracy across corruption levels](docs/screenshots/wine-experiment.webp)
+
+At the highest Wine corruption level, rule-based precision and recall were both 100%, while Isolation Forest detection F1 was 0%. This shows the utility of known validation rules in this controlled setting. The small test splits and planted errors do not justify general production performance or a universal 100% accuracy claim. See [full results](docs/TEST_RESULTS.md) and the reproducible JSON outputs in `docs/`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Input table and optional baseline] --> B[FastAPI ingestion]
+    B --> C[Analysis engine]
+    C --> D[Quality and schema]
+    C --> E[Drift and anomalies]
+    C --> F[Model evaluation]
+    C --> G[Repair on a copy]
+    D --> H[Dashboard]
+    E --> H
+    F --> H
+    G --> H
+    H --> I[PDF / JSON / CSV exports]
+    C --> J[Aggregate SQLite history]
+```
+
+The web interface is served by FastAPI; raw uploads remain in memory with a bounded scan cache. SQLite persists aggregate summaries, not uploaded raw datasets.
+
+## Run locally
+
+### Windows (recommended)
+
+1. Clone or download and extract this repository.
+2. Open the repository folder that contains `setup_windows.bat`.
+3. Install Python 3.11 or 3.12 if it is not installed.
+4. Run the setup launcher in PowerShell:
+
+```powershell
+.\setup_windows.bat
+```
+
+5. Open [http://127.0.0.1:8000](http://127.0.0.1:8000) and click **Run sample analysis**.
+
+For subsequent runs, use `.\start_windows.bat`. Stop the server with Ctrl+C.
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python run.py
+```
+
+Swagger API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). See [developer guide](docs/DEVELOPER_GUIDE.md) for detailed rules, API endpoints, CLI, and Docker instructions.
+
+## Reproduce a demo
+
+1. Use the built-in customer churn scan or upload `data/demo_current.csv` with `data/demo_reference.csv` as the baseline. Load the demo validation rules.
+2. Inspect profile, quality, drift and anomalies. Adjust KS/JS effect cutoffs and re-scan.
+3. Select justified repairs, compare the before/after results, then export a separate CSV.
+4. Upload `data/demo_predictions.csv` and evaluate `churn` against `predicted_churn`.
+5. In **Experiment lab**, select synthetic churn or UCI Wine and run the controlled benchmark.
+
+Only the generated churn data and the public Wine example are included. See [dataset provenance and attribution](data/README.md).
+
+## Project structure
+
+```text
+app.py                 FastAPI endpoints and scan cache
+run.py                 Local server launcher
+deploy.py              Private hosted launcher
+monitor_cli.py         Batch / file-watch scans
+datadoctor/            Ingestion, statistics, repair, model metrics, benchmarks
+web/                   Dashboard HTML, CSS and JavaScript
+data/                  Sample datasets and validation rules
+tests/                 Unit, API and view smoke tests
+docs/                  Reports, screenshots and developer documentation
+.github/workflows/     Continuous integration workflow
+```
+
+## Testing and documentation
+
+```bash
+python -m unittest discover -s tests -v
+node --check web/app.js
+```
+
+The release passed 24/24 Python unit/API tests and Node view-generation smoke tests. The included screenshots record the main v2 features tested on Windows. The CI workflow reruns tests in GitHub Actions.
+
+- [Technical project report (PDF)](docs/DataDoctor_v2_Project_Report.pdf)
+- [Verification and measured results](docs/TEST_RESULTS.md)
+- [Developer guide](docs/DEVELOPER_GUIDE.md)
+- [Private deployment guide](docs/DEPLOYMENT.md)
+- [Resume and viva preparation](docs/RESUME_AND_VIVA.md)
+
+## Scope and limitations
+
+This is a working single-owner educational capstone, not a hardened multi-user service. Raw data and local scan history should not be committed. Anomalies require investigation, imputation does not recover unknown ground truth, and drift alone does not establish model degradation. The default server is local-only. Optional hosting requires HTTPS and private authentication; no public live deployment is claimed.
+
