@@ -8,14 +8,17 @@ A local-first application for inspecting tabular data, detecting data quality an
 
 ![DataDoctor overview showing 1,020 records and 189 affected rows](docs/screenshots/overview.webp)
 
-## Cloud portfolio demo
+## Live cloud application
 
 [**Open DataDoctor live demo**](https://datadoctor-kamesh.streamlit.app/)
 
 The public Streamlit-hosted edition uses the original HTML, CSS and JavaScript dashboard
-with a session-isolated sample-data adapter that reuses the Python analysis engine.
-It supports synthetic churn, public UCI Wine and sample predictions, real report/export
-functionality, and session-only scan history. It does not accept private dataset uploads.
+with a session-isolated upload adapter that reuses the Python analysis engine.
+Upload CSV, XLSX, JSON or SQLite files (current and optional reference), run quality
+checks and drift/anomaly detection, select repairs and download the repaired CSV.
+Bundled samples, PDF/JSON reports, model metrics and benchmarks remain available.
+Cloud limits per dataset: 10 MiB, 100,000 rows, 100 columns, 2 million cells,
+48 MiB parsed memory. Use non-confidential data only. Free hosting capacity varies.
 The original local FastAPI application remains unchanged.
 
 Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the
@@ -167,5 +170,5 @@ The release passed 24/24 Python unit/API tests and Node view-generation smoke te
 
 ## Scope and limitations
 
-This is a working single-owner educational capstone, not a hardened multi-user service. Raw data and local scan history should not be committed. Anomalies require investigation, imputation does not recover unknown ground truth, and drift alone does not establish model degradation. The default server is local-only. Optional full-app hosting requires HTTPS and private authentication. The separate public sample-only demo does not accept personal datasets.
+This is a working single-owner educational capstone, not a hardened multi-user service. Raw data and local scan history should not be committed. Anomalies require investigation, imputation does not recover unknown ground truth, and drift alone does not establish model degradation. The default server is local-only. Optional full-app hosting requires HTTPS and private authentication. The separate public cloud edition accepts non-confidential uploads only; use the original local app for sensitive data.
 

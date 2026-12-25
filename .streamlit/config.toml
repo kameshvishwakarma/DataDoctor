@@ -8,3 +8,7 @@ font = "sans serif"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+maxMessageSize = 64
+disconnectedSessionTTL = 60

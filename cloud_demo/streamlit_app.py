@@ -15,7 +15,7 @@ import streamlit.components.v1 as components
 from classic_backend import Workspace
 from classic_layout import build_html
 
-st.set_page_config(page_title="DataDoctor | Cloud demo",page_icon="🩺",layout="wide")
+st.set_page_config(page_title="DataDoctor | Cloud workspace",page_icon="🩺",layout="wide")
 # Fit the classic dashboard to the browser viewport; the iframe owns scrolling.
 st.markdown("""<style>
 [data-testid="stHeader"]{display:none}
@@ -38,15 +38,15 @@ if "workspace" not in st.session_state:
     st.session_state.last_request=None
 request=component(response=st.session_state.response,key="datadoctor-classic",default=None)
 if isinstance(request,dict) and isinstance(request.get("id"),str) and len(request["id"])==36 and request["id"]!=st.session_state.last_request:
-    # ID is an opaque correlation token; only a fixed allowlist of sample operations is dispatched.
+    # ID is an opaque correlation token; only a fixed allowlist of workspace operations is dispatched.
     st.session_state.last_request=request["id"]
     try:
         result=st.session_state.workspace.dispatch(request.get("method"),request.get("url"),request.get("body"))
         response={"id":request["id"],"result":result}
     except (ValueError,TypeError,KeyError) as exc:
         response={"id":request["id"],"error":str(exc)[:300]}
-    except Exception:
-        logging.exception("Sample operation failed")
-        response={"id":request["id"],"error":"The sample operation failed. Please try again."}
+    except Exception as exc:
+        logging.warning("Cloud operation failed: %s",type(exc).__name__)
+        response={"id":request["id"],"error":"The cloud operation failed. Check the dataset and try again."}
     st.session_state.response=response
     st.rerun()

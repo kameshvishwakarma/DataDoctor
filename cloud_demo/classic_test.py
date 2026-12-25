@@ -1,4 +1,4 @@
-"""Smoke tests for the sample-only classic UI and per-session backend."""
+"""Smoke tests for the classic UI and per-session backend."""
 import sys
 from pathlib import Path
 import base64
@@ -39,7 +39,7 @@ def main():
     a.dispatch("DELETE","/api/history")
     assert a.dispatch("GET","/api/history")==[] and b.dispatch("GET","/api/history")==[]
     html=build_html()
-    assert "DataDoctor" in html and "--nav:#111f32" in html and 'id="sampleChoice"' in html and 'type="file"' not in html
+    assert "DataDoctor" in html and "--nav:#111f32" in html and 'id="sampleChoice"' in html and 'type="file"' in html
     assert "ddRequest(url,options)" in html and 'streamlit:componentReady' in html
     at=AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py")),default_timeout=60).run()
     assert not at.exception, [e.message for e in at.exception]

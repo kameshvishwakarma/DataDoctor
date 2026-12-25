@@ -1,49 +1,67 @@
-# DataDoctor cloud portfolio demo
+# DataDoctor cloud workspace
 
-[Open the public demo](https://datadoctor-kamesh.streamlit.app/)
+[Open DataDoctor](https://datadoctor-kamesh.streamlit.app/)
 
-This Streamlit Community Cloud edition renders the original DataDoctor dashboard
-from `web/index.html`, `web/style.css` and `web/app.js` inside a custom component.
-The original FastAPI/Windows app remains unmodified. A small adapter routes the
-dashboard's requests to the real Python analysis engine using a session-local
-bounded cache and history. No external API, passwords, additional hosting account,
-private file uploads, or shared persistent history is required.
+The Streamlit Community Cloud edition renders the original DataDoctor dashboard
+from the local web assets inside a lightweight Streamlit component. The original
+FastAPI/Windows app remains unmodified. Upload and sample scans use the actual
+Python analysis engine. No additional account or secret is needed for public use.
 
-## Features and boundaries
+## Upload and clean your data
 
-- The dark sidebar, dashboard cards, tables, charts, forms, and ten navigation
-  views use the original web UI.
-- New scan selects one of three bundled samples: synthetic customer churn, public
-  UCI Wine or synthetic prediction pairs. Configure validation and drift thresholds.
-- Real repair, model metrics, experiments and JSON/PDF/CSV exports remain available.
-- Up to six scans and 100 summaries per session; session history is not persisted
-  and clearing it does not affect other sessions. No arbitrary file or URL access.
-- The API documentation link points to the developer guide; the public demo does
-  not expose the local FastAPI API or accept arbitrary uploads.
-- Use the original local app for private datasets. A free cloud app may sleep,
-  restart or hit resource limits; this is an educational demo, not a production service.
+1. Select **New scan → Upload my dataset**.
+2. Choose a current dataset and optionally a reference dataset. Confirm the files
+   are non-confidential. Advanced configuration supports validation rules,
+   anomaly and drift settings, SQLite table names, and excluded target column.
+3. Analyze the dataset, review the quality, profile, drift and anomaly pages.
+4. Open **Data repair**, select justified repair operations, and apply to a separate
+   copy. Compare the findings and download **Repaired CSV**.
+5. For a guided example, choose **Use sample dataset** instead.
 
-## Deploy or run
+Supported formats: UTF-8 comma-separated CSV, XLSX (first worksheet), flat JSON
+array of objects, and SQLite (.db/.sqlite/.sqlite3; ordinary tables only).
+The original data is not overwritten. Missing-value imputation is not recovery
+of ground truth; duplicate removal and replacements require review.
 
-On Streamlit Community Cloud, select this repository, branch `main`, and
-`cloud_demo/streamlit_app.py`, with Python 3.12. No secrets are needed.
+## Resource and privacy boundaries
+
+Each current/reference file is bounded to 10 MiB, 100,000 rows, 100 columns,
+2,000,000 cells, and 48 MiB of parsed dataframe memory. All limits apply together
+(e.g. 100 columns permits at most 20,000 rows). Text cells are capped at 2,048
+characters and expanded XLSX data at 40 MiB. Repaired CSV export is capped at
+25 MiB. Heavy operations are serialized on the shared free server. Free hosting
+can sleep, restart or encounter resource limits; million-row support is not
+claimed. Quality checks and repair run over the accepted dataset; anomaly model
+training uses bounded samples (20,000 for Isolation Forest, 4,000 for LOF).
+
+Only non-confidential datasets should be uploaded to the public app. The app
+processes user files in session-local memory, does not intentionally write raw
+uploads to disk, keeps one active dataset and optional baseline/repaired copy,
+and maintains up to 100 summary entries. Starting a new upload replaces the
+active dataset. Clear session history to release the session data; expired
+sessions are subject to the hosting platform's session lifecycle. Do not upload
+personal, proprietary, regulated, or secret data. The local app is recommended
+for sensitive data. This is an educational capstone, not a production-hardened
+multi-user system. Inspect CSV values before opening them in spreadsheet tools.
+
+## Deploy and test
+
+On Streamlit Community Cloud use the repository's main branch,
+`cloud_demo/streamlit_app.py`, and Python 3.12. The native Streamlit layout is
+retained as a sample-only fallback.
 
 ```bash
 pip install -r cloud_demo/requirements.txt
 python -m streamlit run cloud_demo/streamlit_app.py
-```
-
-The pre-existing native Streamlit layout is retained in
-`cloud_demo/streamlit_native.py` as a fallback.
-
-## Verify
-
-```bash
+python cloud_demo/upload_test.py
 python cloud_demo/classic_test.py
 python cloud_demo/smoke_test.py
+python cloud_demo/upload_test.py --benchmark
 ```
 
-The classic test checks sample scans, repairs, model evaluation, benchmark
-results, exports, session isolation and component initialization. The native
-smoke test verifies the fallback version. Check the live deployment in a fresh
-browser session, including navigation and real sample operations.
+The upload regression checks all four file formats, paired baselines, file
+limits, consent, session isolation, a complete repair and CSV export.
+A synthetic 6-column load test with 10k, 50k and 100k rows passed on the
+development machine. The largest CSV was about 2.4 MiB; this is not a production
+hosting throughput guarantee. The classic test covers the original demo, drift,
+repair, exports, models, benchmarks and component initialization.
