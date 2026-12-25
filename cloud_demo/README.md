@@ -1,55 +1,49 @@
-# DataDoctor | Streamlit Community Cloud demo
+# DataDoctor cloud portfolio demo
 
-A separate, sample-only portfolio application using the original DataDoctor Python analysis engine.
-It does not change the FastAPI dashboard, Windows scripts, local database, or root requirements.
+[Open the public demo](https://datadoctor-kamesh.streamlit.app/)
 
-## What you can try
+This Streamlit Community Cloud edition renders the original DataDoctor dashboard
+from `web/index.html`, `web/style.css` and `web/app.js` inside a custom component.
+The original FastAPI/Windows app remains unmodified. A small adapter routes the
+dashboard's requests to the real Python analysis engine using a session-local
+bounded cache and history. No external API, passwords, additional hosting account,
+private file uploads, or shared persistent history is required.
 
-- Synthetic customer-churn and UCI Wine sample scans
-- Data-health dimensions, profiling, Pearson correlation, schema and rule findings
-- Adjustable drift significance and effect thresholds, plus consensus anomaly detection
-- Explicit non-destructive repair with a downloadable audit result and repaired CSV
-- Actual classification metrics and confusion matrix for 600 synthetic prediction pairs
-- Reproducible synthetic and real public Wine controlled-corruption experiments
-- PDF and JSON report downloads, plus sample CSVs
+## Features and boundaries
 
-The public demo deliberately does not accept arbitrary file uploads, expose SQLite history,
-store raw user records, or provide multi-user account management. Each visitor's repair
-selection and experiment state are session-local. Shared cached scans and experiments
-contain only built-in samples. Use the original local app for private datasets.
+- The dark sidebar, dashboard cards, tables, charts, forms, and ten navigation
+  views use the original web UI.
+- New scan selects one of three bundled samples: synthetic customer churn, public
+  UCI Wine or synthetic prediction pairs. Configure validation and drift thresholds.
+- Real repair, model metrics, experiments and JSON/PDF/CSV exports remain available.
+- Up to six scans and 100 summaries per session; session history is not persisted
+  and clearing it does not affect other sessions. No arbitrary file or URL access.
+- The API documentation link points to the developer guide; the public demo does
+  not expose the local FastAPI API or accept arbitrary uploads.
+- Use the original local app for private datasets. A free cloud app may sleep,
+  restart or hit resource limits; this is an educational demo, not a production service.
 
-Wine dataset citation: UCI Machine Learning Repository, Aeberhard & Forina (1992).
-See [data attribution](../data/README.md). Corrupted samples use simulated corruption.
+## Deploy or run
 
-## Deploy on Streamlit Community Cloud
-
-1. Sign in at https://share.streamlit.io/ and connect your GitHub account.
-2. Create an app from the existing repository:
-   - Repository: `kameshvishwakarma/DataDoctor`
-   - Branch: `main`
-   - Main file path: `cloud_demo/streamlit_app.py`
-   - Advanced settings: Python 3.12 (tested), no secrets required.
-3. Select a unique app subdomain if desired, then deploy.
-4. Wait for the build; inspect logs for dependency or resource issues.
-5. Verify overview (1,020 rows; 189 affected; 5/7 drift), repair, model metrics, and both experiments.
-6. Copy the actual assigned URL only after it works.
-
-Community Cloud uses the requirements file beside the entrypoint. The free plan has
-resource limitations and may suspend idle apps; no availability guarantee is made.
-Do not select a paid hosting option unless intentionally desired.
-
-## Local developer verification
-
-From the repository root (**Python 3.12** recommended):
+On Streamlit Community Cloud, select this repository, branch `main`, and
+`cloud_demo/streamlit_app.py`, with Python 3.12. No secrets are needed.
 
 ```bash
-python -m venv .venv-cloud
-# Activate the virtual environment using your platform's usual command.
-python -m pip install -r cloud_demo/requirements.txt
+pip install -r cloud_demo/requirements.txt
 python -m streamlit run cloud_demo/streamlit_app.py
+```
+
+The pre-existing native Streamlit layout is retained in
+`cloud_demo/streamlit_native.py` as a fallback.
+
+## Verify
+
+```bash
+python cloud_demo/classic_test.py
 python cloud_demo/smoke_test.py
 ```
 
-The smoke test uses Streamlit AppTest to exercise all eight views, actual scan KPIs,
-selected repair, prediction metrics, both experiments, and sample switching.
-It does not replace live deployment or browser visual verification.
+The classic test checks sample scans, repairs, model evaluation, benchmark
+results, exports, session isolation and component initialization. The native
+smoke test verifies the fallback version. Check the live deployment in a fresh
+browser session, including navigation and real sample operations.

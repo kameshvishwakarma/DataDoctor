@@ -3,7 +3,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 def main():
-    at=AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py")),default_timeout=90).run()
+    at=AppTest.from_file(str(Path(__file__).with_name("streamlit_native.py")),default_timeout=90).run()
     def verify(label):
         assert not at.exception, f"{label}: {[e.message for e in at.exception]}"
         print(f"PASS: {label}",flush=True)

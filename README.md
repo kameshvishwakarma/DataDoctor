@@ -10,13 +10,17 @@ A local-first application for inspecting tabular data, detecting data quality an
 
 ## Cloud portfolio demo
 
-A separate [Streamlit Community Cloud edition](cloud_demo/README.md) reuses the original
-Python engine with synthetic churn and public Wine samples. It provides eight interactive
-analysis views and real report/export functionality, without accepting private uploads or
-sharing persistent scan history. The Windows/FastAPI application remains unchanged.
+[**Open DataDoctor live demo**](https://datadoctor-kamesh.streamlit.app/)
 
-Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the linked guide.
-The live URL is pending deployment and verification.
+The public Streamlit-hosted edition uses the original HTML, CSS and JavaScript dashboard
+with a session-isolated sample-data adapter that reuses the Python analysis engine.
+It supports synthetic churn, public UCI Wine and sample predictions, real report/export
+functionality, and session-only scan history. It does not accept private dataset uploads.
+The original local FastAPI application remains unchanged.
+
+Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the
+[cloud guide](cloud_demo/README.md). The earlier native Streamlit layout is available
+in `cloud_demo/streamlit_native.py`.
 
 ## Why DataDoctor?
 
@@ -163,5 +167,5 @@ The release passed 24/24 Python unit/API tests and Node view-generation smoke te
 
 ## Scope and limitations
 
-This is a working single-owner educational capstone, not a hardened multi-user service. Raw data and local scan history should not be committed. Anomalies require investigation, imputation does not recover unknown ground truth, and drift alone does not establish model degradation. The default server is local-only. Optional hosting requires HTTPS and private authentication; no public live deployment is claimed.
+This is a working single-owner educational capstone, not a hardened multi-user service. Raw data and local scan history should not be committed. Anomalies require investigation, imputation does not recover unknown ground truth, and drift alone does not establish model degradation. The default server is local-only. Optional full-app hosting requires HTTPS and private authentication. The separate public sample-only demo does not accept personal datasets.
 
