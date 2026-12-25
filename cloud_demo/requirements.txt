@@ -1,0 +1,9 @@
+# Separate dependencies for Streamlit Community Cloud.
+# The FastAPI project's root requirements are unchanged.
+streamlit>=1.69,<2
+pandas>=2.2,<3
+numpy>=1.26,<3
+scipy>=1.12,<2
+scikit-learn>=1.4,<2
+reportlab>=4.0,<5
+altair>=5,<7

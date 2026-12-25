@@ -8,6 +8,16 @@ A local-first application for inspecting tabular data, detecting data quality an
 
 ![DataDoctor overview showing 1,020 records and 189 affected rows](docs/screenshots/overview.webp)
 
+## Cloud portfolio demo
+
+A separate [Streamlit Community Cloud edition](cloud_demo/README.md) reuses the original
+Python engine with synthetic churn and public Wine samples. It provides eight interactive
+analysis views and real report/export functionality, without accepting private uploads or
+sharing persistent scan history. The Windows/FastAPI application remains unchanged.
+
+Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the linked guide.
+The live URL is pending deployment and verification.
+
 ## Why DataDoctor?
 
 A model can be trained on valid data but later receive duplicates, missing fields, implausible values, or a shifted population. DataDoctor separates three distinct questions:
