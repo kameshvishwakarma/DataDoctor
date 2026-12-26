@@ -1,0 +1,98 @@
+name: DataDoctor deployment verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build real cloud image
+        run: docker build -f Dockerfile.cloud -t datadoctor-ci .
+      - name: Run container, check HTTP and seed SQLite volume
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker volume create dd-ci-volume
+          docker run -d --name dd-ci -p 127.0.0.1:8501:8501 -v dd-ci-volume:/data datadoctor-ci
+          for i in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 2
+          done
+          curl --silent --fail http://127.0.0.1:8501/_stcore/health
+          docker exec dd-ci sh -c 'test "$(id -u)" = 10001 && test -w /data'
+          docker exec dd-ci python cloud_demo/classic_test.py
+          docker exec -e DATADOCTOR_CI_TEST=1 dd-ci python cloud_demo/persistence_test.py seed
+      - name: Restart as new container and verify SQLite persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm -f dd-ci
+          docker run -d --name dd-ci -p 127.0.0.1:8501:8501 -v dd-ci-volume:/data datadoctor-ci
+          for i in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 2
+          done
+          curl --silent --fail http://127.0.0.1:8501/_stcore/health
+          docker exec -e DATADOCTOR_CI_TEST=1 dd-ci python cloud_demo/persistence_test.py verify
+      - name: Create isolated PostgreSQL service with verified TLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create dd-ci-net
+          # Test-only CA and certificate for the Docker network hostname.
+          certdir="$(mktemp -d)"
+          openssl req -x509 -nodes -newkey rsa:2048 -days 2 -subj /CN=DataDoctor-CI-CA -keyout "$certdir/ca.key" -out "$certdir/ca.pem" 2>/dev/null
+          openssl req -newkey rsa:2048 -nodes -subj /CN=dd-postgres -keyout "$certdir/server.key" -out "$certdir/server.csr" 2>/dev/null
+          printf '%s\n' 'subjectAltName=DNS:dd-postgres' 'extendedKeyUsage=serverAuth' > "$certdir/extensions"
+          openssl x509 -req -in "$certdir/server.csr" -CA "$certdir/ca.pem" -CAkey "$certdir/ca.key" -CAcreateserial -days 2 -sha256 -extfile "$certdir/extensions" -out "$certdir/server.crt" 2>/dev/null
+          admin_pw="$(openssl rand -hex 24)"
+          role_pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$admin_pw"
+          echo "::add-mask::$role_pw"
+          # No host port and no production credentials. Copy only server key/cert and root CA.
+          docker run -d --name dd-postgres --network dd-ci-net \
+            -e POSTGRES_PASSWORD="$admin_pw" \
+            -v "$certdir/server.key:/certs/server.key:ro" -v "$certdir/server.crt:/certs/server.crt:ro" \
+            postgres:16 bash -ec 'install -o postgres -g postgres -m 600 /certs/server.key /tmp/server.key; install -o postgres -g postgres -m 644 /certs/server.crt /tmp/server.crt; exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key'
+          # pg_isready over TCP waits for the final listening server rather than the init socket.
+          for i in {1..60}; do
+            if docker exec dd-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec dd-postgres pg_isready -h 127.0.0.1 -U postgres
+          docker exec -i dd-postgres psql -U postgres --set ON_ERROR_STOP=1 --set role_pw="$role_pw" <<'SQL'
+          CREATE ROLE datadoctor_app LOGIN PASSWORD :'role_pw';
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          CREATE SCHEMA datadoctor_private AUTHORIZATION datadoctor_app;
+          REVOKE ALL ON SCHEMA datadoctor_private FROM PUBLIC;
+          SQL
+          # The runtime role owns only its application schema.
+          printf 'DD_CI_DSN=postgresql://datadoctor_app:%s@dd-postgres:5432/postgres?sslmode=verify-full\n' "$role_pw" >> "$GITHUB_ENV"
+          printf 'DD_CI_CA=%s\n' "$certdir/ca.pem" >> "$GITHUB_ENV"
+      - name: PostgreSQL account and recipe persistence across fresh app containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in seed verify; do
+            docker run --rm --network dd-ci-net \
+              -e DATADOCTOR_CI_TEST=1 \
+              -e DATADOCTOR_DATABASE_URL="$DD_CI_DSN" \
+              -e DATADOCTOR_DB_CA_PEM="$(cat "$DD_CI_CA")" \
+              datadoctor-ci python cloud_demo/persistence_test.py "$mode"
+          done
+      - name: Inspect failed runtime logs
+        if: failure()
+        run: |
+          docker logs --tail 100 dd-ci 2>&1 || true
+          docker logs --tail 100 dd-postgres 2>&1 || true
+      - name: Remove disposable containers and volume
+        if: always()
+        run: |
+          docker rm -f dd-ci dd-postgres 2>/dev/null || true
+          docker volume rm dd-ci-volume 2>/dev/null || true
+          docker network rm dd-ci-net 2>/dev/null || true

@@ -41,7 +41,11 @@ class AccountStore:
             fd=os.open(self.path,os.O_CREAT|os.O_WRONLY,0o600);os.close(fd)
         with self.connect() as con:
             if self.dsn:
-                self.sql(con,"CREATE SCHEMA IF NOT EXISTS datadoctor_private")
+                # Managed deployments normally pre-create the isolated schema with
+                # its restricted runtime role as owner. Avoid requiring CREATE on
+                # the database for that role when the schema already exists.
+                exists=self.sql(con,"SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname=?",("datadoctor_private",)).fetchone()
+                if not exists:self.sql(con,"CREATE SCHEMA IF NOT EXISTS datadoctor_private")
                 self.sql(con,"REVOKE ALL ON SCHEMA datadoctor_private FROM PUBLIC")
             self.sql(con,"CREATE TABLE IF NOT EXISTS dd_users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL, created TEXT NOT NULL)")
             self.sql(con,"CREATE TABLE IF NOT EXISTS dd_projects (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES dd_users(id) ON DELETE CASCADE, name TEXT NOT NULL, payload TEXT NOT NULL, created TEXT NOT NULL)")

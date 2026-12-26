@@ -19,3 +19,5 @@ reports/
 *.sqlite
 *.sqlite-*
 *.parquet
+
+/docs/

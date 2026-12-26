@@ -31,7 +31,8 @@ already used public-schema tables.
    consult [secure connection instructions](https://supabase.com/docs/guides/database/psql)
    for the session-pooler connection parameters and the server root CA.
 2. As the database administrator, create a dedicated login role using a strong
-   generated password and grant ownership of `datadoctor_private` only. Do not
+   generated password and grant ownership of `datadoctor_private` only. The runtime
+   role does not need database CREATE privilege when the schema is pre-created. Do not
    expose this schema through the Supabase Data API. For example, after creating
    the dedicated role securely:
 
@@ -215,8 +216,16 @@ docker run --rm -p 127.0.0.1:8501:8501 -v datadoctor-data:/data datadoctor-v4
 
 The Dockerfile runs as an unprivileged user and persists SQLite with the named
 volume. The default public Streamlit deployment uses no Docker volume.
-The Dockerfile is supplied for local use; the image was not built in the
-development environment.
+The [deployment-verification workflow](https://github.com/kameshvishwakarma/DataDoctor/actions/workflows/deployment-verification.yml)
+builds and starts the actual Docker image on an Ubuntu runner, checks the HTTP
+health endpoint and non-root identity, and runs the Streamlit entrypoint test.
+It recreates the container against the named SQLite volume and verifies a saved
+account, recipe, monitoring policy and cleaned export survive. It also starts a
+disposable PostgreSQL 16 service with verified TLS and pre-created isolated schema,
+then seeds and restores project data from separate application containers using
+a restricted database role. See the workflow result for observed verification.
+This does not prove the external Supabase connection; the final public app must
+still be configured with the real provider and checked separately.
 
 Run regression and integration checks:
 

@@ -67,6 +67,19 @@ Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the
 [cloud guide](cloud_demo/README.md). The earlier native Streamlit layout is available
 in `cloud_demo/streamlit_native.py`.
 
+## Project documentation and verification
+
+- [Architecture, data flow and database ER diagram](docs/ARCHITECTURE.md)
+- [Deployment and operating guide](docs/V4_OPERATIONS.md)
+- [Resume description, viva and demonstration guide](docs/RESUME_AND_VIVA.md)
+- [Automated deployment verification](https://github.com/kameshvishwakarma/DataDoctor/actions/workflows/deployment-verification.yml): real Docker image build, HTTP health, SQLite volume restart, and TLS PostgreSQL persistence with a restricted database role. Check the latest run for actual results.
+- [Original engine and UI CI](https://github.com/kameshvishwakarma/DataDoctor/actions/workflows/ci.yml)
+- [Cloud regression CI](https://github.com/kameshvishwakarma/DataDoctor/actions/workflows/cloud-demo.yml)
+
+The deployment verification uses synthetic accounts and isolated temporary
+infrastructure, not the public app's database. Managed PostgreSQL configuration
+and live account restart verification are separate operational steps.
+
 ## Why DataDoctor?
 
 A model can be trained on valid data but later receive duplicates, missing fields, implausible values, or a shifted population. DataDoctor separates three distinct questions:
