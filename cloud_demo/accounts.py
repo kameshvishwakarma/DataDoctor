@@ -213,6 +213,42 @@ class AccountStore:
         return {"storage":"PostgreSQL (configured)" if self.dsn else "SQLite (deployment-lifetime)" if self.ephemeral else "SQLite (configured path)",
                 "ephemeral":self.ephemeral}
 
+# Record a bounded, credential-free diagnostic for managed deployments.
+_db_log_lock=Lock()
+_db_log_time=-60.0
+
+def _log_db_failure(exc):
+    global _db_log_time
+    import logging
+    with _db_log_lock:
+        now=time.monotonic()
+        if now-_db_log_time<60:return
+        _db_log_time=now
+    message=str(exc).lower()
+    checks=(
+        ("root certificate file","TLS root CA unavailable"),
+        ("certificate verify failed","TLS certificate verification failed"),
+        ("does not match host name","TLS hostname verification failed"),
+        ("certificate","TLS certificate error"),
+        ("tenant or user not found","Pooler tenant or user not found"),
+        ("password authentication failed","Database authentication rejected"),
+        ("authentication","Database authentication error"),
+        ("permission denied","Database permission error"),
+        ("timeout","Database connection timeout"),
+        ("could not translate host name","Database DNS resolution failed"),
+        ("connection refused","Database connection refused"),
+        ("network is unreachable","Database network unreachable"),
+        ("server closed the connection","Database connection closed"),
+        ("invalid connection","Invalid database connection configuration"),
+    )
+    category=next((label for pattern,label in checks if pattern in message),"Other database initialization error")
+    code=getattr(exc,"sqlstate",None)
+    logging.warning("DataDoctor account storage unavailable: %s; SQLSTATE=%s",category,code if isinstance(code,str) and re.fullmatch(r"[0-9A-Z]{5}",code) else "none")
+
 @lru_cache(maxsize=1)
 def default_store():
-    return AccountStore(path=os.environ.get("DATADOCTOR_DB_PATH"),dsn=os.environ.get("DATADOCTOR_DATABASE_URL"))
+    try:
+        return AccountStore(path=os.environ.get("DATADOCTOR_DB_PATH"),dsn=os.environ.get("DATADOCTOR_DATABASE_URL"))
+    except Exception as exc:
+        _log_db_failure(exc)
+        raise
