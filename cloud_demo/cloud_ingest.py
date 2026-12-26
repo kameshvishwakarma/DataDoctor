@@ -20,14 +20,14 @@ MAX_FRAME_BYTES = 48 * 1024 * 1024
 MAX_TEXT = 2048
 MAX_HEADER = 128
 MAX_ZIP_EXPANDED = 40 * 1024 * 1024
-EXTENSIONS = {".csv", ".xlsx", ".json", ".sqlite", ".sqlite3", ".db"}
+EXTENSIONS = {".csv", ".xlsx", ".json", ".sqlite", ".sqlite3", ".db", ".parquet"}
 
 def file_name(name):
     if not isinstance(name,str) or not name.strip() or len(name)>200:
         raise ValueError("Choose a file with a name of at most 200 characters.")
     name = name.replace("\\","/").rsplit("/",1)[-1]
     if Path(name).suffix.lower() not in EXTENSIONS or any(ord(c)<32 for c in name):
-        raise ValueError("Supported formats: CSV, XLSX, JSON and SQLite.")
+        raise ValueError("Supported formats: CSV, XLSX, JSON, SQLite and Parquet.")
     return name
 
 def dimensions(rows, cols):
@@ -162,6 +162,41 @@ def load_sqlite(data,table):
     finally:
         con.close()
 
+def load_parquet(data):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    # Require a bounded footer and simple scalar schema, never deserialize Python objects.
+    if len(data)<12 or data[:4]!=b"PAR1" or data[-4:]!=b"PAR1":
+        raise ValueError("Invalid Parquet file.")
+    footer=int.from_bytes(data[-8:-4],"little")
+    if not 0<footer<=min(len(data)-12,1024*1024):raise ValueError("Parquet metadata exceeds the cloud limit.")
+    try:
+        f=pq.ParquetFile(io.BytesIO(data),thrift_string_size_limit=1024*1024,thrift_container_size_limit=100000)
+        m=f.metadata
+        dimensions(m.num_rows,m.num_columns)
+        if m.num_row_groups>1000:raise ValueError("Too many Parquet row groups.")
+        schema=f.schema_arrow
+        cols=headers(schema.names)
+        if len(cols)!=m.num_columns:raise ValueError("Nested Parquet columns are unsupported.")
+        allowed=lambda t: pa.types.is_string(t) or pa.types.is_large_string(t) or pa.types.is_integer(t) or pa.types.is_floating(t) or pa.types.is_boolean(t) or pa.types.is_date(t) or pa.types.is_timestamp(t)
+        if any(not allowed(field.type) for field in schema):raise ValueError("Only flat scalar Parquet types are supported.")
+        if sum(m.row_group(i).total_byte_size for i in range(m.num_row_groups))>MAX_FRAME_BYTES:
+            raise ValueError("Expanded Parquet data exceeds 48 MiB.")
+        frames=[];size=count=0
+        for batch in f.iter_batches(batch_size=512,use_threads=False):
+            count+=batch.num_rows;dimensions(count,len(cols))
+            for column in batch.columns:
+                for v in column.to_pylist():check_scalar(v)
+            frame=batch.to_pandas(ignore_metadata=True)
+            frame.columns=cols
+            size+=int(frame.memory_usage(index=True,deep=True).sum())
+            if size>MAX_FRAME_BYTES:raise ValueError("Decoded Parquet data exceeds 48 MiB.")
+            frames.append(frame)
+        if not frames or count!=m.num_rows:raise ValueError("Parquet contains no rows or inconsistent metadata.")
+        return pd.concat(frames,ignore_index=True)
+    except (pa.ArrowException,OSError,TypeError,OverflowError) as exc:
+        raise ValueError("Could not read Parquet; use a flat unencrypted file.") from exc
+
 def parse_upload(name,data,table=""):
     name=file_name(name)
     if not isinstance(data,(bytes,bytearray)) or not 0<len(data)<=MAX_BYTES:
@@ -171,6 +206,7 @@ def parse_upload(name,data,table=""):
         if ext==".csv": df=load_csv(data)
         elif ext==".xlsx": df=load_excel(data)
         elif ext==".json": df=load_json(data)
+        elif ext==".parquet": df=load_parquet(data)
         else: df=load_sqlite(data,table)
     except ValueError:
         raise

@@ -12,3 +12,6 @@ defusedxml>=0.7.1,<1
 
 # Optional managed account database (TLS required).
 psycopg[binary]>=3.2,<4
+
+# Flat Parquet ingestion and local conversion.
+pyarrow>=16,<26

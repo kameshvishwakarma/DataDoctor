@@ -23,6 +23,13 @@ KDF_LOCK=BoundedSemaphore(1)
 class AccountStore:
     def __init__(self,path=None,dsn=None):
         self.dsn=dsn
+        self.ca_path=None
+        pem=os.environ.get("DATADOCTOR_DB_CA_PEM")
+        if dsn and pem:
+            if len(pem)>65536 or "-----BEGIN CERTIFICATE-----" not in pem:raise ValueError("Invalid PostgreSQL CA certificate.")
+            self.ca_path=Path(tempfile.mkdtemp(prefix="dd-db-ca-"))/"ca.pem"
+            fd=os.open(self.ca_path,os.O_CREAT|os.O_WRONLY|os.O_EXCL,0o600)
+            with os.fdopen(fd,"w",encoding="utf8") as handle:handle.write(pem)
         self.ephemeral=not dsn and path is None
         self.path=Path(path) if path else Path(tempfile.mkdtemp(prefix="dd-accounts-"))/"accounts.sqlite3"
         self.lock=Lock()
@@ -33,9 +40,14 @@ class AccountStore:
             self.path.parent.mkdir(parents=True,exist_ok=True)
             fd=os.open(self.path,os.O_CREAT|os.O_WRONLY,0o600);os.close(fd)
         with self.connect() as con:
+            if self.dsn:
+                self.sql(con,"CREATE SCHEMA IF NOT EXISTS datadoctor_private")
+                self.sql(con,"REVOKE ALL ON SCHEMA datadoctor_private FROM PUBLIC")
             self.sql(con,"CREATE TABLE IF NOT EXISTS dd_users (id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL, created TEXT NOT NULL)")
             self.sql(con,"CREATE TABLE IF NOT EXISTS dd_projects (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES dd_users(id) ON DELETE CASCADE, name TEXT NOT NULL, payload TEXT NOT NULL, created TEXT NOT NULL)")
             self.sql(con,"CREATE TABLE IF NOT EXISTS dd_history (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES dd_users(id) ON DELETE CASCADE, payload TEXT NOT NULL, created TEXT NOT NULL)")
+            self.sql(con,"CREATE TABLE IF NOT EXISTS dd_recovery (user_id TEXT PRIMARY KEY REFERENCES dd_users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL)")
+            self.sql(con,"CREATE TABLE IF NOT EXISTS dd_monitor (user_id TEXT PRIMARY KEY REFERENCES dd_users(id) ON DELETE CASCADE, config TEXT NOT NULL)")
             self.sql(con,"CREATE INDEX IF NOT EXISTS dd_project_user ON dd_projects(user_id)")
             self.sql(con,"CREATE INDEX IF NOT EXISTS dd_history_user ON dd_history(user_id,created)")
     @contextmanager
@@ -43,7 +55,12 @@ class AccountStore:
         if self.dsn:
             import psycopg
             # Do not allow plaintext network database connections.
-            with psycopg.connect(self.dsn,connect_timeout=5,sslmode="verify-full",options="-c statement_timeout=5000") as con:
+            tls={"sslmode":"verify-full"}
+            if self.ca_path:tls["sslrootcert"]=str(self.ca_path)
+            with psycopg.connect(self.dsn,connect_timeout=5,**tls) as con:
+                # Never create credential tables in a provider's exposed public schema.
+                con.execute("SET LOCAL statement_timeout = '5s'")
+                con.execute("SET LOCAL search_path TO datadoctor_private, pg_catalog")
                 yield con
         else:
             con=sqlite3.connect(self.path,timeout=5)
@@ -94,7 +111,7 @@ class AccountStore:
                 raise ValueError("Username unavailable.")
             self.sql(con,"INSERT INTO dd_users(id,username,salt,digest,created) VALUES (?,?,?,?,?)",
                      (ident,name,salt.hex(),digest.hex(),self.stamp()))
-        return {"id":ident,"username":name}
+        return {"id":ident,"username":name,"credential_epoch":digest.hex()}
     def login(self,username,password):
         name=self.username(username);password=self.password(password);self.rate(name)
         with self.connect() as con:
@@ -103,7 +120,53 @@ class AccountStore:
         expected=bytes.fromhex(row[2]) if row else b"\x00"*32
         if not hmac.compare_digest(computed,expected) or row is None:
             raise ValueError("Incorrect username or password.")
-        return {"id":row[0],"username":name}
+        return {"id":row[0],"username":name,"credential_epoch":row[2]}
+    def valid_session(self, account):
+        with self.connect() as con:
+            row=self.sql(con,"SELECT digest FROM dd_users WHERE id=?",(account["id"],)).fetchone()
+        return bool(row and hmac.compare_digest(row[0],account.get("credential_epoch","")))
+    def recovery_code(self, account, password):
+        verified=self.login(account["username"],password)
+        if verified["id"]!=account["id"] or not self.valid_session(account):
+            raise ValueError("Sign in again.")
+        code=secrets.token_urlsafe(32)
+        digest=hashlib.sha256(code.encode()).hexdigest()
+        with self.lock,self.connect() as con:
+            self.sql(con,"INSERT INTO dd_recovery(user_id,code_hash) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash",(account["id"],digest))
+        return code
+    def reset_password(self, username, code, password):
+        name=self.username(username); password=self.password(password);self.rate(name)
+        if not isinstance(code,str) or not 40<=len(code)<=64:
+            raise ValueError("Invalid username or recovery code.")
+        token=hashlib.sha256(code.encode()).hexdigest()
+        salt=secrets.token_bytes(16);digest=self.digest(password,salt).hex()
+        with self.lock,self.connect() as con:
+            row=self.sql(con,"SELECT id FROM dd_users WHERE username=?",(name,)).fetchone()
+            if not row: raise ValueError("Invalid username or recovery code.")
+            # Atomic consumption; a second concurrent reset cannot reuse the code.
+            used=self.sql(con,"DELETE FROM dd_recovery WHERE user_id=? AND code_hash=?",(row[0],token))
+            if used.rowcount!=1: raise ValueError("Invalid username or recovery code.")
+            self.sql(con,"UPDATE dd_users SET salt=?,digest=? WHERE id=?",(salt.hex(),digest,row[0]))
+    def change_password(self, account, old, new):
+        new=self.password(new)
+        verified=self.login(account["username"],old)
+        if verified["id"]!=account["id"] or not self.valid_session(account):
+            raise ValueError("Sign in again.")
+        salt=secrets.token_bytes(16);digest=self.digest(new,salt).hex()
+        with self.lock,self.connect() as con:
+            changed=self.sql(con,"UPDATE dd_users SET salt=?,digest=? WHERE id=? AND digest=?",
+                (salt.hex(),digest,account["id"],verified["credential_epoch"]))
+            if changed.rowcount!=1:raise ValueError("Sign in again.")
+            self.sql(con,"DELETE FROM dd_recovery WHERE user_id=?",(account["id"],))
+        return {**account,"credential_epoch":digest}
+    def monitor_config(self, user_id):
+        with self.connect() as con:
+            row=self.sql(con,"SELECT config FROM dd_monitor WHERE user_id=?",(user_id,)).fetchone()
+        return json.loads(row[0]) if row else None
+    def save_monitor_config(self,user_id,config):
+        with self.lock,self.connect() as con:
+            self.sql(con,"INSERT INTO dd_monitor(user_id,config) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET config=excluded.config",
+                     (user_id,json.dumps(config,allow_nan=False)))
     def save_project(self,user_id,name,payload):
         if not isinstance(name,str) or not 1<=len(name.strip())<=80 or any(ord(c)<32 for c in name):
             raise ValueError("Enter a project name (1–80 characters).")

@@ -34,7 +34,9 @@ class AdvancedWorkspace(Workspace):
         self.studio=Studio(result["id"])
         self.large=None
         if self.user:
-            try:self.store.add_history(self.user["id"],dict(self.history[0]))
+            try:
+                if self.store.valid_session(self.user):self.store.add_history(self.user["id"],dict(self.history[0]))
+                else:self.user=None
             except Exception:
                 self.db_warning=True
                 logging.warning("Account history write failed")
@@ -63,12 +65,18 @@ class AdvancedWorkspace(Workspace):
         return s,df
 
     def account(self):
-        try:storage=self.store.status()
+        try:
+            if self.user and not self.store.valid_session(self.user):
+                self.clear();self.user=None
+            storage=self.store.status()
         except Exception:storage={"storage":"Account database unavailable; guest mode still works","ephemeral":True}
         return {"username":self.user["username"] if self.user else None,
                 "storage":storage["storage"],"ephemeral":storage["ephemeral"],"history_warning":self.db_warning}
     def user_id(self):
         if not self.user: raise ValueError("Sign in to your workspace first.")
+        if not self.store.valid_session(self.user):
+            self.clear();self.user=None
+            raise ValueError("Your account credentials changed. Sign in again.")
         return self.user["id"]
 
     def dispatch(self,method,url,body=None):

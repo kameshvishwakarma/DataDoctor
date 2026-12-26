@@ -45,7 +45,7 @@ async function ddUpload(form) {
   const meta={};
   for(const [role,file] of Object.entries(files)) {
     if(!file.size || file.size>ddMaxBytes)throw Error("Each file must be non-empty and at most 10 MiB.");
-    if(!/\.(csv|xlsx|json|sqlite|sqlite3|db)$/i.test(file.name))throw Error("Unsupported file format.");
+    if(!/\.(csv|xlsx|json|sqlite|sqlite3|db|parquet)$/i.test(file.name))throw Error("Unsupported file format.");
     meta[role]={name:file.name,size:file.size};
   }
   await ddRpc("/api/upload/start","POST",{files:meta,consent:true});

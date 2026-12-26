@@ -1,6 +1,6 @@
 # DataDoctor — Intelligent Data Quality & ML Observability
 
-**Version 3.0 (cloud workspace) · MCA Data Science capstone · Kamesh Vishwakarma**
+**Version 4.0 (cloud workspace) · MCA Data Science capstone · Kamesh Vishwakarma**
 
 A local-first application for inspecting tabular data, detecting data quality and distribution changes, applying auditable repairs, and evaluating machine-learning predictions. DataDoctor connects data quality engineering, statistical testing, and model observability in one reproducible workflow.
 
@@ -14,11 +14,29 @@ A local-first application for inspecting tabular data, detecting data quality an
 
 The public Streamlit-hosted edition uses the original HTML, CSS and JavaScript dashboard
 with a session-isolated upload adapter that reuses the Python analysis engine.
-Upload CSV, XLSX, JSON or SQLite files (current and optional reference), run quality
+Upload CSV, XLSX, JSON, SQLite or flat Parquet files (current and optional reference), run quality
 checks and drift/anomaly detection, select repairs and download the repaired CSV.
 Bundled samples, PDF/JSON reports, model metrics and benchmarks remain available.
 Cloud limits per dataset: 10 MiB, 100,000 rows, 100 columns, 2 million cells,
 48 MiB parsed memory. Use non-confidential data only. Free hosting capacity varies.
+### Version 4.0 — phases 9–15
+
+| Phase | Implemented |
+| --- | --- |
+| 9 — Accounts | Single-use recovery code, password changes, invalidated prior credentials, optional private-schema managed PostgreSQL; temporary SQLite fallback. |
+| 10 — Pipelines | Import/export reusable versioned JSON recipes, select candidates, validate before/after, explicitly apply to a working copy. |
+| 11 — Data assistant | Free local NLP (TF-IDF/cosine similarity) answers supported dataset questions from measured scan statistics; no LLM. |
+| 12 — Big data | Flat Parquet uploads in standard mode; local disk-backed exact CSV dedup and CSV/Parquet output, up to 10m rows / 100m cells. Hosted limits unchanged. |
+| 13 — EDA | Histogram, box plot, scatter, pairwise correlation, class balance and univariate target associations with JSON summary. |
+| 14 — Monitoring | Automatic threshold alerts on new normal scans, policy/history dashboard, local file watcher and optional TLS SMTP delivery. |
+| 15 — Integration | Optional dark theme, responsive dashboard, token-protected local integration API, Dockerfile and expanded CI checks. |
+
+See the [v4 operations guide](docs/V4_OPERATIONS.md) for setup, benchmark conditions,
+and remaining deployment dependencies. SQLite account persistence is not guaranteed
+on Community Cloud; PostgreSQL is supported but requires separately configured
+credentials and TLS trust. Email verification is not configured; email alerts
+require optional SMTP settings on the local watcher.
+
 ### Version 3.0 — phases 4–8
 
 | Phase | Implemented |
@@ -43,7 +61,7 @@ Guest mode still works without signing in. Raw datasets are never saved in
 account records; use non-confidential data only.
 
 The original local FastAPI application remains available unchanged; run
-the v3 cloud workspace locally through its Streamlit entrypoint.
+the v4 cloud workspace locally through its Streamlit entrypoint.
 
 Deploy using the entrypoint `cloud_demo/streamlit_app.py` (Python 3.12); see the
 [cloud guide](cloud_demo/README.md). The earlier native Streamlit layout is available

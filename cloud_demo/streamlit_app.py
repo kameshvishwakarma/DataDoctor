@@ -12,7 +12,7 @@ for path in (ROOT,ROOT/"cloud_demo"):
         sys.path.insert(0,str(path))
 import streamlit as st
 import streamlit.components.v1 as components
-from advanced_backend import AdvancedWorkspace
+from pro_backend import ProWorkspace
 from classic_layout import build_html
 
 st.set_page_config(page_title="DataDoctor | Cloud workspace",page_icon="🩺",layout="wide")
@@ -32,8 +32,8 @@ def frontend_dir(html):
     return str(path)
 
 component=components.declare_component("classic_dashboard",path=frontend_dir(build_html()))
-if "workspace" not in st.session_state:
-    st.session_state.workspace=AdvancedWorkspace()
+if "workspace" not in st.session_state or not isinstance(st.session_state.workspace,ProWorkspace):
+    st.session_state.workspace=ProWorkspace()
     st.session_state.response=None
     st.session_state.last_request=None
 request=component(response=st.session_state.response,key="datadoctor-classic",default=None)
@@ -51,4 +51,9 @@ if isinstance(request,dict) and isinstance(request.get("id"),str) and len(reques
         logging.warning("Cloud operation failed: %s",type(exc).__name__)
         response={"id":request["id"],"error":"The cloud operation failed. Check the dataset and try again."}
     st.session_state.response=response
+    st.rerun()
+
+elif request is None and st.session_state.response is not None:
+    # Components explicitly clear their value after credential/recovery actions.
+    st.session_state.response=None
     st.rerun()

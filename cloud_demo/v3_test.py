@@ -100,7 +100,7 @@ def main():
         fails(lambda:post(c,"/api/workspace/login",auth))
         assert get(b,"/api/workspace/status")["username"]=="test_b"
     html=build_html()
-    for text in ["Cleaning studio","Large CSV","Recommendations","My workspace","DataDoctor v3.0","original preview".title().replace("Preview","preview")]:
+    for text in ["Cleaning studio","Large CSV","Recommendations","My workspace","DataDoctor v4.0","original preview".title().replace("Preview","preview")]:
         assert text.lower() in html.lower(),text
     print("PASS: custom cleaning, preview alignment, undo/redo, audit/export, recommendations, streaming, account DB, access isolation and expiry",flush=True)
 

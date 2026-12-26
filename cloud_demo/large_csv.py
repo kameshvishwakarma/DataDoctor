@@ -33,7 +33,7 @@ def option_config(raw):
     options["fill_value"]=value
     return options
 
-def process(source, sink, options, *, input_limit=None, output_limit=None, row_limit=MAX_LARGE_ROWS, cell_limit=MAX_LARGE_CELLS):
+def process(source, sink, options, *, input_limit=None, output_limit=None, row_limit=MAX_LARGE_ROWS, cell_limit=MAX_LARGE_CELLS, disk_index=None):
     """Read/write incrementally; source is UTF-8 text, sink is binary."""
     cfg=option_config(options)
     started=time.perf_counter()
@@ -58,12 +58,12 @@ def process(source, sink, options, *, input_limit=None, output_limit=None, row_l
         write(cols)
         n=out=trimmed=filled=dropped=duplicates=0
         m0=[0]*len(cols);m1=[0]*len(cols)
-        seen=set() if cfg["deduplicate"] else None
+        seen=set() if cfg["deduplicate"] and disk_index is None else None
         for row in reader:
             # A blank physical line is not a record; a quoted empty cell is.
             if not row: continue
             n+=1
-            if n>row_limit or n*len(cols)>cell_limit: raise ValueError("Large CSV limit: 1 million rows and 10 million cells.")
+            if n>row_limit or n*len(cols)>cell_limit: raise ValueError(f"Large CSV limit: {row_limit:,} rows and {cell_limit:,} cells.")
             if len(row)!=len(cols): raise ValueError(f"CSV row {n:,} has a different number of fields than its header.")
             if any(len(v)>MAX_TEXT or "\x00" in v for v in row): raise ValueError("Text cell exceeds 2,048 characters or contains NUL.")
             miss=[v.strip().lower() in MISSING for v in row]
@@ -75,6 +75,9 @@ def process(source, sink, options, *, input_limit=None, output_limit=None, row_l
             if cfg["fill_missing"]:
                 for j,m in enumerate(miss):
                     if m: row[j]=cfg["fill_value"];filled+=1
+            if cfg["deduplicate"] and disk_index is not None:
+                if not disk_index.add_if_new(row):
+                    duplicates+=1;continue
             if seen is not None:
                 digest=hashlib.sha256(json.dumps(row,ensure_ascii=False,separators=(",",":")).encode("utf-8")).digest()
                 if digest in seen:

@@ -1,4 +1,4 @@
-# DataDoctor v3.0 cloud workspace
+# DataDoctor v4.0 cloud workspace
 
 [Open DataDoctor](https://datadoctor-kamesh.streamlit.app/)
 
@@ -19,7 +19,7 @@ Python analysis engine. No additional account or secret is needed for public use
 5. For a guided example, choose **Use sample dataset** instead.
 
 Supported formats: UTF-8 comma-separated CSV, XLSX (first worksheet), flat JSON
-array of objects, and SQLite (.db/.sqlite/.sqlite3; ordinary tables only).
+array of objects, SQLite (.db/.sqlite/.sqlite3; ordinary tables only), and flat Parquet.
 The original data is not overwritten. Missing-value imputation is not recovery
 of ground truth; duplicate removal and replacements require review.
 
@@ -141,3 +141,7 @@ hosting throughput guarantee. The classic test covers the original demo, drift,
 repair, exports, models, benchmarks and component initialization.
 
 V3 tests cover before/after previews, recipe validation, undo/redo, export, recommendations, streaming output and limits, account isolation, persisted local SQLite records, password hashing, and session expiry.
+
+## Phases 9–15 (v4)
+
+Read [the v4 operations guide](../docs/V4_OPERATIONS.md) for new pipelines, NLP, EDA, disk-backed 10-million-row local mode, Parquet, recovery codes, monitoring, token API and Docker. The managed PostgreSQL connector uses a private schema and still requires server-side credentials and TLS CA configuration. Cloud storage remains deployment-lifetime SQLite unless configured.
